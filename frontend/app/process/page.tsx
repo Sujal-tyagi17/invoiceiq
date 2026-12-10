@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, FileText, Loader2, Play, UploadCloud, X } from "lucide-react";
+import { Download, FileText, Play, UploadCloud, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingBlock, PageHeader } from "@/components/states";
@@ -124,9 +124,8 @@ export default function ProcessPage() {
               <p className="text-xs text-slate-500">
                 {phase === "uploading" ? "Uploading and fingerprinting the file…" : phase === "starting" ? "Starting the processing pipeline…" : "The original file is kept for audit and preview."}
               </p>
-              <Button onClick={submit} disabled={!file || busy}>
-                {busy ? <Loader2 className="animate-spin" /> : <Play />}
-                Upload & process
+              <Button onClick={submit} disabled={!file} loading={busy}>
+                <Play /> {phase === "uploading" ? "Uploading…" : phase === "starting" ? "Starting…" : "Upload & process"}
               </Button>
             </div>
           </CardContent>
@@ -155,8 +154,8 @@ export default function ProcessPage() {
                   <a href={sampleUrl(s.filename)} className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Download PDF">
                     <Download className="size-4" />
                   </a>
-                  <Button size="sm" variant="outline" disabled={!!samplePending} onClick={() => runSample(s.filename)}>
-                    {samplePending === s.filename ? <Loader2 className="animate-spin" /> : <Play />} Run
+                  <Button size="sm" variant="outline" disabled={!!samplePending && samplePending !== s.filename} loading={samplePending === s.filename} onClick={() => runSample(s.filename)}>
+                    <Play /> Run
                   </Button>
                 </li>
               ))}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, Pencil, RefreshCw, XCircle } from "lucide-react";
+import { CheckCircle2, Pencil, RefreshCw, XCircle } from "lucide-react";
 import type { InvoiceDetail } from "@/types";
 import { apiSend } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -100,8 +100,8 @@ export function ReviewPanel({ invoice, onChanged }: { invoice: InvoiceDetail; on
               <span className="text-xs text-slate-500">{changed.length} field(s) changed. The original extraction is kept for audit.</span>
               <div className="flex gap-2">
                 <Button size="sm" variant="ghost" onClick={() => { setValues(initial); setEditing(false); }}>Cancel</Button>
-                <Button size="sm" onClick={revalidate} disabled={!changed.length || !!busy}>
-                  {busy === "review" ? <Loader2 className="animate-spin" /> : <RefreshCw />} Save & re-validate
+                <Button size="sm" onClick={revalidate} disabled={!changed.length || (!!busy && busy !== "review")} loading={busy === "review"}>
+                  <RefreshCw /> {busy === "review" ? "Starting…" : "Save & re-validate"}
                 </Button>
               </div>
             </div>
@@ -116,11 +116,11 @@ export function ReviewPanel({ invoice, onChanged }: { invoice: InvoiceDetail; on
         <Label htmlFor="reason">Reason (required, recorded with your name and time)</Label>
         <Textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Buyer approved the price increase by email on 5 Dec; credit note not required." />
         <div className="mt-2.5 flex flex-wrap justify-end gap-2">
-          <Button size="sm" variant="destructive" onClick={() => override("REJECTED")} disabled={!!busy}>
-            {busy === "REJECTED" ? <Loader2 className="animate-spin" /> : <XCircle />} Reject
+          <Button size="sm" variant="destructive" onClick={() => override("REJECTED")} disabled={!!busy && busy !== "REJECTED"} loading={busy === "REJECTED"}>
+            <XCircle /> {busy === "REJECTED" ? "Rejecting…" : "Reject"}
           </Button>
-          <Button size="sm" variant="success" onClick={() => override("APPROVED")} disabled={!!busy}>
-            {busy === "APPROVED" ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} Approve
+          <Button size="sm" variant="success" onClick={() => override("APPROVED")} disabled={!!busy && busy !== "APPROVED"} loading={busy === "APPROVED"}>
+            <CheckCircle2 /> {busy === "APPROVED" ? "Approving…" : "Approve"}
           </Button>
         </div>
         <p className="mt-2 text-xs text-slate-500">The automated decision is never overwritten; both are stored.</p>

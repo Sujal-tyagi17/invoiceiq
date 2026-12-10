@@ -1,16 +1,38 @@
 "use client";
 
-import { AlertTriangle, CircleCheck, WifiOff } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertTriangle, CircleCheck, Loader2, WifiOff } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import type { Health } from "@/types";
 import { API_URL } from "@/lib/api";
 
 export function ModeBanner() {
-  const { data, error } = useApi<Health>("/api/health");
-  if (error)
+  const { data, error, loading, reload } = useApi<Health>("/api/health");
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    if (!loading) {
+      setSlow(false);
+      return;
+    }
+    const t = setTimeout(() => setSlow(true), 2500);
+    return () => clearTimeout(t);
+  }, [loading]);
+
+  if (loading && !data)
     return (
-      <div className="flex items-center gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-800 md:px-8">
-        <WifiOff className="size-3.5" /> Backend unreachable at {API_URL}. Start it with <code className="font-mono">uvicorn app.main:app --port 8000</code>.
+      <div className="flex items-center gap-2 border-b border-blue-100 bg-blue-50 px-4 py-2 text-xs text-blue-800 md:px-8" role="status">
+        <Loader2 className="size-3.5 animate-spin" />
+        {slow
+          ? "Waking up the server… on the free hosting tier this can take up to a minute after a period of inactivity."
+          : "Connecting to the InvoiceIQ API…"}
+      </div>
+    );
+  if (error && !data)
+    return (
+      <div className="flex flex-wrap items-center gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-800 md:px-8">
+        <WifiOff className="size-3.5" /> Backend unreachable at {API_URL}.
+        <button onClick={reload} className="font-medium underline underline-offset-2">Try again</button>
       </div>
     );
   if (!data) return null;

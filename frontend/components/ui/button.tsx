@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -21,10 +22,26 @@ const buttonVariants = cva(
   },
 );
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {}
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+  /** Shows a spinner in place of the first icon and disables the button. */
+  loading?: boolean;
+}
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, ...props }, ref) => (
-  <button ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />
-));
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, loading = false, disabled, children, ...props }, ref) => {
+    let content = children;
+    if (loading) {
+      const parts = React.Children.toArray(children);
+      const iconIndex = parts.findIndex((c) => React.isValidElement(c) && typeof c.type !== "string");
+      const spinner = <Loader2 key="spinner" className="animate-spin" aria-hidden />;
+      content = iconIndex >= 0 ? parts.map((c, i) => (i === iconIndex ? spinner : c)) : [spinner, ...parts];
+    }
+    return (
+      <button ref={ref} className={cn(buttonVariants({ variant, size }), className)} disabled={disabled || loading} aria-busy={loading || undefined} {...props}>
+        {content}
+      </button>
+    );
+  },
+);
 Button.displayName = "Button";
 export { buttonVariants };

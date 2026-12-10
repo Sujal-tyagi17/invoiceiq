@@ -11,14 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StageList } from "@/components/stage-list";
 import { DecisionHero } from "@/components/decision-report";
-import { ErrorState, LoadingBlock } from "@/components/states";
-import { useRouter } from "next/navigation";
+import { ErrorState, LoadingBlock, ProcessingSkeleton } from "@/components/states";
+import { useNav } from "@/hooks/use-nav";
 
 type Proc = { invoice: InvoiceRow; run: Run };
 
 export default function ProcessingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const router = useRouter();
+  const nav = useNav();
   const done = (d: Proc) => d.run.status === "completed" || d.run.status === "failed";
   const { data, error } = usePolling<Proc>(`/api/invoices/${id}/processing`, done, 400);
   const [decision, setDecision] = useState<DecisionRecord | null>(null);
@@ -48,7 +48,7 @@ export default function ProcessingPage({ params }: { params: Promise<{ id: strin
   }, [finished, id]);
 
   if (error && !data) return <ErrorState message={error} />;
-  if (!data) return <LoadingBlock rows={8} />;
+  if (!data) return <ProcessingSkeleton />;
 
   const { run, invoice } = data;
   const completed = run.steps.filter((s) => !["pending", "running"].includes(s.status)).length;
@@ -72,8 +72,8 @@ export default function ProcessingPage({ params }: { params: Promise<{ id: strin
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => router.push("/process")}><UploadCloud /> Process another</Button>
-          <Button size="sm" disabled={!finished} onClick={() => router.push(`/invoices/${id}`)}><FileSearch /> Open full report</Button>
+          <Button variant="outline" size="sm" onClick={() => nav.go("/process")} loading={nav.isGoing("/process")}><UploadCloud /> Process another</Button>
+          <Button size="sm" disabled={!finished} onClick={() => nav.go(`/invoices/${id}`)} loading={nav.isGoing(`/invoices/${id}`)}><FileSearch /> Open full report</Button>
         </div>
       </div>
 
@@ -116,7 +116,7 @@ export default function ProcessingPage({ params }: { params: Promise<{ id: strin
               ) : decision ? (
                 <div className="space-y-3">
                   <DecisionHero decision={decision} />
-                  <Button className="w-full" onClick={() => router.push(`/invoices/${id}`)}><FileSearch /> View PO match, evidence and review options</Button>
+                  <Button className="w-full" onClick={() => nav.go(`/invoices/${id}`)} loading={nav.isGoing(`/invoices/${id}`)}><FileSearch /> View PO match, evidence and review options</Button>
                 </div>
               ) : (
                 <LoadingBlock rows={3} />
@@ -125,8 +125,8 @@ export default function ProcessingPage({ params }: { params: Promise<{ id: strin
                 <div className="mt-3 space-y-2">
                   {run.error && <ErrorState message={`Run failed: ${run.error}`} />}
                   {run.run_type === "initial" && (
-                    <Button variant="outline" className="w-full" onClick={retry} disabled={retrying}>
-                      {retrying ? <Loader2 className="animate-spin" /> : <RotateCw />} Retry processing
+                    <Button variant="outline" className="w-full" onClick={retry} loading={retrying}>
+                      <RotateCw /> {retrying ? "Starting…" : "Retry processing"}
                     </Button>
                   )}
                   {retryError && <ErrorState message={retryError} />}

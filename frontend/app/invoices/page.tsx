@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Copy, FileSearch, ListChecks, Search, UploadCloud, X } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import type { InvoiceRow, Vendor } from "@/types";
@@ -11,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { DecisionBadge } from "@/components/status";
-import { EmptyState, ErrorState, LoadingBlock, PageHeader } from "@/components/states";
+import { EmptyState, ErrorState, LoadingBlock, PageHeader, Refreshing } from "@/components/states";
+import { useNav } from "@/hooks/use-nav";
 import { cn, date, dateTime, money } from "@/lib/utils";
 
 const STATUSES = [
@@ -22,7 +22,7 @@ const STATUSES = [
 ];
 
 export default function InvoicesPage() {
-  const router = useRouter();
+  const nav = useNav();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [vendor, setVendor] = useState("");
@@ -53,7 +53,7 @@ export default function InvoicesPage() {
       <PageHeader
         title="Invoices"
         description="Every processed invoice with its current decision. Open one to see the full report and audit trail."
-        actions={<Button size="sm" onClick={() => router.push("/process")}><UploadCloud /> Process invoice</Button>}
+        actions={<Button size="sm" onClick={() => nav.go("/process")} loading={nav.isGoing("/process")}><UploadCloud /> Process invoice</Button>}
       />
 
       <Card className="mb-4 p-4">
@@ -87,11 +87,14 @@ export default function InvoicesPage() {
           <div><Label>Min amount (₹)</Label><Input type="number" min={0} value={min} onChange={(e) => setMin(e.target.value)} placeholder="0" /></div>
           <div><Label>Max amount (₹)</Label><Input type="number" min={0} value={max} onChange={(e) => setMax(e.target.value)} placeholder="Any" /></div>
         </div>
-        {filtered && (
-          <button onClick={clear} className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800">
+        <div className="mt-3 flex items-center justify-between">
+        {filtered ? (
+          <button onClick={clear} className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800">
             <X className="size-3.5" /> Clear filters
           </button>
-        )}
+        ) : <span />}
+        <Refreshing show={loading && !!data} />
+        </div>
       </Card>
 
       {error && <ErrorState message={error} onRetry={reload} />}
@@ -103,11 +106,11 @@ export default function InvoicesPage() {
             <EmptyState
               title={filtered ? "No invoices match these filters" : "No invoices processed yet"}
               description={filtered ? "Try widening the date range or clearing filters." : "Process an invoice to see it here."}
-              action={filtered ? <Button size="sm" variant="outline" onClick={clear}>Clear filters</Button> : <Button size="sm" onClick={() => router.push("/process")}>Process invoice</Button>}
+              action={filtered ? <Button size="sm" variant="outline" onClick={clear}>Clear filters</Button> : <Button size="sm" onClick={() => nav.go("/process")} loading={nav.isGoing("/process")}>Process invoice</Button>}
             />
           </div>
         ) : (
-          <>
+          <div className={cn("transition-opacity", loading && "opacity-60")}>
             <Table>
               <THead>
                 <tr>
@@ -134,16 +137,19 @@ export default function InvoicesPage() {
                     <TD className="whitespace-nowrap text-slate-500">{dateTime(r.processed_at)}</TD>
                     <TD className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Link href={`/invoices/${r.id}/processing`} title="Processing log"><Button variant="ghost" size="icon"><ListChecks /></Button></Link>
-                        <Link href={`/invoices/${r.id}`} title="Open report"><Button variant="outline" size="sm"><FileSearch /> Open</Button></Link>
+                        <Button variant="ghost" size="icon" title="Processing log" onClick={() => nav.go(`/invoices/${r.id}/processing`)} loading={nav.isGoing(`/invoices/${r.id}/processing`)}><ListChecks /></Button>
+                        <Button variant="outline" size="sm" onClick={() => nav.go(`/invoices/${r.id}`)} loading={nav.isGoing(`/invoices/${r.id}`)}><FileSearch /> Open</Button>
                       </div>
                     </TD>
                   </TR>
                 ))}
               </TBody>
             </Table>
-            <div className="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">{data.items.length} invoice(s)</div>
-          </>
+            <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+              <span>{data.items.length} invoice(s)</span>
+              <Refreshing show={loading} />
+            </div>
+          </div>
         )}
       </Card>
     </>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
-import { ChevronRight, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { apiGet, apiSend } from "@/lib/api";
 import type { POItem, PurchaseOrder, Vendor } from "@/types";
@@ -13,7 +13,7 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { Dialog } from "@/components/ui/dialog";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { DecisionBadge } from "@/components/status";
-import { EmptyState, ErrorState, LoadingBlock, PageHeader } from "@/components/states";
+import { EmptyState, ErrorState, LoadingBlock, PageHeader, Refreshing } from "@/components/states";
 import { cn, date, money } from "@/lib/utils";
 
 type Form = { id?: number; po_number: string; vendor_id: string; po_date: string; status: string; description: string; items: POItem[] };
@@ -87,7 +87,7 @@ function PoForm({ initial, vendors, onSaved, onCancel }: { initial: Form; vendor
       {error && <ErrorState message={error} />}
       <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
         <Button variant="ghost" onClick={onCancel}>Cancel</Button>
-        <Button onClick={save} disabled={saving}>{saving && <Loader2 className="animate-spin" />} {f.id ? "Save changes" : "Create PO"}</Button>
+        <Button onClick={save} loading={saving}>{saving ? "Saving…" : f.id ? "Save changes" : "Create PO"}</Button>
       </div>
     </div>
   );
@@ -144,6 +144,7 @@ export default function PurchaseOrdersPage() {
             <option value="">All statuses</option><option value="open">Open</option><option value="closed">Closed</option>
           </Select>
         </div>
+        {data && <div className="mt-2 flex justify-end"><Refreshing show={loading} /></div>}
       </Card>
 
       {error && <ErrorState message={error} onRetry={reload} />}
@@ -153,7 +154,7 @@ export default function PurchaseOrdersPage() {
         ) : !data?.items.length ? (
           <div className="p-5"><EmptyState title="No purchase orders found" description="Adjust the filters or create a PO." /></div>
         ) : (
-          <Table>
+          <Table className={cn("transition-opacity", loading && "opacity-60")}>
             <THead>
               <tr>
                 <TH className="w-8" /><TH>PO number</TH><TH>Vendor</TH><TH>PO date</TH><TH className="text-right">Approved</TH><TH className="w-[220px]">Remaining</TH><TH>Currency</TH><TH>Status</TH><TH />
@@ -223,6 +224,8 @@ export default function PurchaseOrdersPage() {
       </Card>
 
       <Dialog open={!!form} onClose={() => setForm(null)} title={form?.id ? `Edit ${form.po_number}` : "New purchase order"} description="Approved amount is computed from the lines." wide>
+        {form && !vendors.data && !vendors.error && <LoadingBlock rows={5} />}
+        {form && vendors.error && <ErrorState message={vendors.error} onRetry={vendors.reload} />}
         {form && vendors.data && (
           <PoForm initial={form} vendors={vendors.data.items} onCancel={() => setForm(null)} onSaved={() => { setForm(null); setDetail({}); reload(); }} />
         )}

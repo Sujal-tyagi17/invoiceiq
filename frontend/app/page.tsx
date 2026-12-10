@@ -10,11 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { AmountChart, DistributionChart, ExceptionChart, TrendChart } from "@/components/charts";
 import { DecisionBadge } from "@/components/status";
-import { EmptyState, ErrorState, LoadingBlock, PageHeader } from "@/components/states";
+import { EmptyState, ErrorState, LoadingBlock, PageHeader, Refreshing } from "@/components/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { compactMoney, date, dateTime, money } from "@/lib/utils";
 import { apiSend } from "@/lib/api";
 import { useRouter } from "next/navigation";
+import { useNav } from "@/hooks/use-nav";
 
 function Kpi({ label, value, sub, icon: Icon, tone }: { label: string; value: React.ReactNode; sub?: string; icon: any; tone: string }) {
   return (
@@ -35,6 +36,7 @@ function Kpi({ label, value, sub, icon: Icon, tone }: { label: string; value: Re
 
 export default function OverviewPage() {
   const router = useRouter();
+  const nav = useNav();
   const summary = useApi<Summary>("/api/dashboard/summary");
   const analytics = useApi<Analytics>("/api/dashboard/analytics");
   const [resetting, setResetting] = useState(false);
@@ -59,10 +61,10 @@ export default function OverviewPage() {
         description="Accounts payable throughput and exceptions, computed live from processed invoices."
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={reset} disabled={resetting}>
-              <RotateCcw /> Reset demo data
+            <Button variant="outline" size="sm" onClick={reset} loading={resetting}>
+              <RotateCcw /> {resetting ? "Resetting…" : "Reset demo data"}
             </Button>
-            <Button size="sm" onClick={() => router.push("/process")}>
+            <Button size="sm" onClick={() => nav.go("/process")} loading={nav.isGoing("/process")}>
               <UploadCloud /> Process invoice
             </Button>
           </>
@@ -134,7 +136,7 @@ export default function OverviewPage() {
       <Card className="mt-4">
         <CardHeader>
           <div>
-            <CardTitle>Recent activity</CardTitle>
+            <CardTitle className="flex items-center gap-2">Recent activity <Refreshing show={summary.loading && !!s} /></CardTitle>
             <CardDescription>Latest processed invoices</CardDescription>
           </div>
           <Link href="/invoices" className="text-xs font-medium text-blue-600 hover:underline">
@@ -146,7 +148,7 @@ export default function OverviewPage() {
         ) : s.recent.length === 0 ? (
           <CardContent>
             <EmptyState title="No invoices processed yet" description="Upload an invoice PDF or run one of the sample invoices to see it here."
-              action={<Button size="sm" onClick={() => router.push("/process")}><UploadCloud /> Process an invoice</Button>} />
+              action={<Button size="sm" onClick={() => nav.go("/process")} loading={nav.isGoing("/process")}><UploadCloud /> Process an invoice</Button>} />
           </CardContent>
         ) : (
           <Table>

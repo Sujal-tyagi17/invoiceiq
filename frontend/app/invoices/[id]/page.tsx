@@ -13,7 +13,9 @@ import { DecisionBadge, MethodBadge } from "@/components/status";
 import { DecisionDetails, DecisionHero, AmountDifferences } from "@/components/decision-report";
 import { Candidates, LineComparison } from "@/components/stage-list";
 import { ReviewPanel } from "@/components/review-panel";
-import { ErrorState, LoadingBlock } from "@/components/states";
+import { DetailSkeleton, ErrorState } from "@/components/states";
+import { useNav } from "@/hooks/use-nav";
+import { useState } from "react";
 import { bytes, cn, date, dateTime, money, pct } from "@/lib/utils";
 
 function Field({ label, value, corrected, original }: { label: string; value: React.ReactNode; corrected?: boolean; original?: string | null }) {
@@ -36,9 +38,23 @@ function Field({ label, value, corrected, original }: { label: string; value: Re
 export default function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: inv, error, reload } = useApi<InvoiceDetail>(`/api/invoices/${id}`);
+  const nav = useNav();
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
+  const retry = async () => {
+    setRetrying(true);
+    setRetryError(null);
+    try {
+      await apiSend(`/api/invoices/${id}/process`, "POST");
+      nav.go(`/invoices/${id}/processing`);
+    } catch (e) {
+      setRetryError((e as Error).message);
+      setRetrying(false);
+    }
+  };
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (!inv) return <LoadingBlock rows={10} />;
+  if (!inv) return <DetailSkeleton />;
 
   const corrected = new Set<string>();
   const originals: Record<string, any> = {};
@@ -63,8 +79,8 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
             {inv.status === "failed" && (
               <>
                 <Badge variant="danger">processing failed</Badge>
-                <Button size="sm" variant="outline" onClick={async () => { await apiSend(`/api/invoices/${inv.id}/process`, "POST"); window.location.href = `/invoices/${inv.id}/processing`; }}>
-                  Retry processing
+                <Button size="sm" variant="outline" onClick={retry} loading={retrying}>
+                  {retrying ? "Starting…" : "Retry processing"}
                 </Button>
               </>
             )}
@@ -75,10 +91,11 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => window.open(fileUrl(inv.id), "_blank")}><ExternalLink /> Open PDF</Button>
-          <Link href={`/invoices/${inv.id}/processing`}><Button variant="outline" size="sm"><ListChecks /> Processing log</Button></Link>
+          <Button variant="outline" size="sm" onClick={() => nav.go(`/invoices/${inv.id}/processing`)} loading={nav.isGoing(`/invoices/${inv.id}/processing`)}><ListChecks /> Processing log</Button>
         </div>
       </div>
 
+      {retryError && <div className="mb-4"><ErrorState message={retryError} /></div>}
       {inv.duplicate_of && (
         <div className="mb-4 flex items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           <Copy className="size-4 shrink-0" />
