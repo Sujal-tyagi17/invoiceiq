@@ -116,9 +116,13 @@ Without a key, the app runs in **TEST MODE**: a deterministic, label-based parse
 
 ### Deploying (to get a live link)
 
-- **Backend → Render** (or Railway / Fly): use `backend/Dockerfile`, which includes Tesseract. Build context is the **repo root**. Set `GEMINI_API_KEY` and `FRONTEND_ORIGIN=https://<your-app>.vercel.app`. SQLite on a free instance resets on redeploy; for persistence, point `DATABASE_URL` at a free Postgres (Neon or Supabase) and add `psycopg[binary]` to requirements.
-- **Frontend → Vercel:** root directory `frontend`, env `NEXT_PUBLIC_API_URL=https://<your-api>.onrender.com`.
-- After the first deploy, run `python seed.py` once (Render shell), or call `/api/admin/reset-invoices` between demo rehearsals.
+**Everything on Render (one click, recommended):** the repo includes `render.yaml`.
+Render dashboard → **New → Blueprint** → select this repo → enter `GEMINI_API_KEY` when asked → **Apply**.
+It creates `invoiceiq-api` (Docker, includes Tesseract) and `invoiceiq-web` (Next.js), and passes the API address to the frontend automatically. Open the `invoiceiq-web` URL when both show *Live*.
+
+Free-tier notes: services sleep after ~15 min idle (first request then takes ~1 min, so open the site a few minutes before a demo); the SQLite database resets on restart (vendors and POs are re-seeded automatically). For persistence, set `DATABASE_URL` to a free Postgres (Neon/Supabase) and add `psycopg[binary]` to requirements.
+
+**Alternative:** backend on Render (Docker, build context = repo root) and frontend on Vercel (root `frontend`, env `NEXT_PUBLIC_API_URL=https://<api>.onrender.com`).
 
 ## 6. Testing
 

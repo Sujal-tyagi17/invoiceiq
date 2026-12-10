@@ -27,7 +27,7 @@ app = FastAPI(title="InvoiceIQ API", version="1.0.0",
               description="AI-assisted invoice processing with deterministic validation and explainable decisions.")
 
 origins = {settings.FRONTEND_ORIGIN, "http://localhost:3000", "http://127.0.0.1:3000"}
-app.add_middleware(CORSMiddleware, allow_origins=sorted(origins), allow_origin_regex=r"https://.*\.vercel\.app",
+app.add_middleware(CORSMiddleware, allow_origins=sorted(origins), allow_origin_regex=r"https://.*\.(vercel\.app|onrender\.com)",
                    allow_methods=["*"], allow_headers=["*"])
 
 

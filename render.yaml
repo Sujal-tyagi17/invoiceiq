@@ -1,0 +1,37 @@
+# Render Blueprint: deploys the API and the web app together.
+# Render dashboard -> New -> Blueprint -> pick this repo -> enter GEMINI_API_KEY -> Apply.
+services:
+  - type: web
+    name: invoiceiq-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false            # Render asks for this value when you create the Blueprint
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_FALLBACK_MODELS
+        value: gemini-3.5-flash-lite,gemini-3.8-flash,gemini-2.5-flash-lite
+      - key: STAGE_DELAY_MS
+        value: "200"
+      - key: ALLOW_DEMO_RESET
+        value: "true"
+
+  - type: web
+    name: invoiceiq-web
+    runtime: node
+    plan: free
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          type: web
+          name: invoiceiq-api
+          property: host
