@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import logging
+import os
 import shutil
 from dataclasses import dataclass
 
@@ -19,13 +20,30 @@ class OcrResult:
     word_count: int
 
 
+_WINDOWS_PATHS = [
+    r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+    r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+    os.path.expandvars(r"%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe"),
+]
+
+
+def find_tesseract() -> str | None:
+    """TESSERACT_CMD, then PATH, then the standard Windows install folders."""
+    from app.core.config import settings
+
+    candidates = [settings.TESSERACT_CMD, shutil.which("tesseract"), *_WINDOWS_PATHS]
+    return next((c for c in candidates if c and os.path.isfile(c)), None)
+
+
 def is_available() -> bool:
-    if shutil.which("tesseract") is None:
+    cmd = find_tesseract()
+    if cmd is None:
         return False
     try:
-        import pytesseract  # noqa: F401
+        import pytesseract
     except ImportError:
         return False
+    pytesseract.pytesseract.tesseract_cmd = cmd
     return True
 
 

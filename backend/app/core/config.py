@@ -25,6 +25,10 @@ class Settings:
     GEMINI_MODEL: str = _env("GEMINI_MODEL", "gemini-2.5-flash")
     # Tried in order if the primary model is overloaded (503) or rate limited (429).
     GEMINI_FALLBACK_MODELS: str = _env("GEMINI_FALLBACK_MODELS", "gemini-2.5-flash-lite,gemini-2.0-flash")
+    # 0 = no "thinking" (fast). -1 = model default.
+    GEMINI_THINKING_BUDGET: int = int(_env("GEMINI_THINKING_BUDGET", "0"))
+    # Full path to tesseract if it is not on PATH (Windows default install is found automatically)
+    TESSERACT_CMD: str | None = _env("TESSERACT_CMD")
     GEMINI_MAX_RETRIES: int = int(_env("GEMINI_MAX_RETRIES", "2"))
     GEMINI_RETRY_BACKOFF_S: float = float(_env("GEMINI_RETRY_BACKOFF_S", "2"))
     DATABASE_URL: str = _env("DATABASE_URL", f"sqlite:///{BACKEND_DIR / 'invoiceiq.db'}")
@@ -48,7 +52,7 @@ class Settings:
 
     # Demo pacing: a short pause between stages so the live view is readable.
     # Measured stage durations exclude this pause. Set to 0 to disable.
-    STAGE_DELAY_MS: int = int(_env("STAGE_DELAY_MS", "350"))
+    STAGE_DELAY_MS: int = int(_env("STAGE_DELAY_MS", "200"))
 
     DEMO_USER: str = _env("DEMO_USER", "ap.reviewer@demo.invoiceiq")
 

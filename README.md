@@ -83,7 +83,7 @@ Run 01 before 02 so the duplicate has an original. Uploading 01 a second time un
 
 ## 5. Setup
 
-Requirements: Python 3.11+, Node 20+, and optionally Tesseract (`brew install tesseract` / `apt install tesseract-ocr`) for scanned PDFs.
+Requirements: Python 3.11+, Node 20+, and optionally Tesseract for scanned PDFs: on Windows run the UB Mannheim installer (https://github.com/UB-Mannheim/tesseract/wiki); the default install folder is found automatically, no PATH change needed. Mac: `brew install tesseract`; Linux: `apt install tesseract-ocr`. Without Tesseract, Gemini reads scanned pages directly.
 
 ```bash
 # Backend
@@ -110,9 +110,9 @@ Without a key, the app runs in **TEST MODE**: a deterministic, label-based parse
 
 ### Environment variables
 
-`GEMINI_API_KEY`, `GEMINI_MODEL`, `DATABASE_URL`, `FRONTEND_ORIGIN`, `NEXT_PUBLIC_API_URL` (frontend), `TOLERANCE_PERCENT`, `TOLERANCE_ABSOLUTE`, `MIN_EXTRACTION_CONFIDENCE`, `MIN_OCR_CONFIDENCE`, `POSSIBLE_DUPLICATE_WINDOW_DAYS`, `MAX_UPLOAD_MB`, `STAGE_DELAY_MS`, `DEMO_USER`, `ALLOW_DEMO_RESET`. See `.env.example`.
+`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_THINKING_BUDGET` (0 = fast, default), `TESSERACT_CMD`, `DATABASE_URL`, `FRONTEND_ORIGIN`, `NEXT_PUBLIC_API_URL` (frontend), `TOLERANCE_PERCENT`, `TOLERANCE_ABSOLUTE`, `MIN_EXTRACTION_CONFIDENCE`, `MIN_OCR_CONFIDENCE`, `POSSIBLE_DUPLICATE_WINDOW_DAYS`, `MAX_UPLOAD_MB`, `STAGE_DELAY_MS`, `DEMO_USER`, `ALLOW_DEMO_RESET`. See `.env.example`.
 
-`STAGE_DELAY_MS` (default 350) adds a short pause between stages so a live audience can follow them. The pause is excluded from the measured durations. Set it to 0 for full speed.
+`STAGE_DELAY_MS` (default 200) adds a short pause between stages so a live audience can follow them. The pause is excluded from the measured durations. Set it to 0 for full speed.
 
 ### Deploying (to get a live link)
 

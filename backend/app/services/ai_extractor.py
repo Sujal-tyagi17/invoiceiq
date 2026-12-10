@@ -99,10 +99,13 @@ class GeminiExtractor:
             types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"),
             GEMINI_PROMPT + extra + ("\n\nText layer / OCR of the document (may be imperfect):\n" + text_hint[:12000] if text_hint else ""),
         ]
+        config = {"response_mime_type": "application/json", "temperature": 0}
+        # Reading fields off a page needs no step-by-step reasoning; Gemini 2.5 "thinking"
+        # is on by default and was most of the latency, so it is turned off here.
+        if "2.5" in model and settings.GEMINI_THINKING_BUDGET >= 0:
+            config["thinking_config"] = types.ThinkingConfig(thinking_budget=settings.GEMINI_THINKING_BUDGET)
         response = self._client.models.generate_content(
-            model=model,
-            contents=contents,
-            config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0),
+            model=model, contents=contents, config=types.GenerateContentConfig(**config),
         )
         return response.text or ""
 

@@ -74,3 +74,26 @@ def test_ai_response_missing_fields_are_null_not_zero():
 def test_ai_response_malformed_is_rejected(raw):
     with pytest.raises(ExtractionError):
         parse_model_json(raw)
+
+
+def test_gemini_request_disables_thinking_for_25_models():
+    """Speed: Gemini 2.5 'thinking' is switched off for extraction; older models get no thinking config."""
+    from types import SimpleNamespace
+
+    from app.services.ai_extractor import GeminiExtractor
+
+    sent = {}
+
+    class Models:
+        def generate_content(self, model, contents, config):
+            sent[model] = config
+            return SimpleNamespace(text="{}")
+
+    ex = GeminiExtractor.__new__(GeminiExtractor)
+    ex._client = SimpleNamespace(models=Models())
+    ex.model = "gemini-2.5-flash"
+    ex._call("gemini-2.5-flash", b"%PDF-1.4", "text")
+    ex._call("gemini-2.0-flash", b"%PDF-1.4", "text")
+    assert sent["gemini-2.5-flash"].thinking_config.thinking_budget == 0
+    assert sent["gemini-2.0-flash"].thinking_config is None
+    assert sent["gemini-2.5-flash"].response_mime_type == "application/json"
