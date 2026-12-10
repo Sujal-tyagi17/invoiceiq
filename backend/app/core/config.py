@@ -27,6 +27,8 @@ class Settings:
     GEMINI_FALLBACK_MODELS: str = _env("GEMINI_FALLBACK_MODELS", "gemini-2.5-flash-lite,gemini-2.0-flash")
     # 0 = no "thinking" (fast). -1 = model default.
     GEMINI_THINKING_BUDGET: int = int(_env("GEMINI_THINKING_BUDGET", "0"))
+    # "auto": send only extracted text for text-based PDFs, the file itself for scanned ones. "always": always send the file.
+    GEMINI_SEND_PDF: str = _env("GEMINI_SEND_PDF", "auto")
     # Full path to tesseract if it is not on PATH (Windows default install is found automatically)
     TESSERACT_CMD: str | None = _env("TESSERACT_CMD")
     GEMINI_MAX_RETRIES: int = int(_env("GEMINI_MAX_RETRIES", "2"))

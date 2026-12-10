@@ -171,6 +171,7 @@ def test_gemini_path_with_mocked_api(fresh, monkeypatch):
     from app.services import ai_extractor
 
     calls = {"n": 0}
+    seen_pdf = []
     good = {"invoice_number": "INV-NC-2026-0411", "invoice_date": "2026-11-28", "due_date": "2026-12-28",
             "vendor_name": "Nimbus Cloud Solutions Pvt Ltd", "vendor_tax_id": "29AAKCN4821M1Z5", "po_number": "PO-1001",
             "currency": "INR", "subtotal": 50000, "tax_amount": 9000, "total_amount": 59000, "payment_terms": "Net 30",
@@ -179,6 +180,7 @@ def test_gemini_path_with_mocked_api(fresh, monkeypatch):
             "field_confidence": {k: 0.97 for k in ["invoice_number", "invoice_date", "vendor_name", "vendor_tax_id", "po_number", "currency", "subtotal", "tax_amount", "total_amount"]}}
 
     def fake_call(self, model, pdf_bytes, text_hint, extra=""):
+        seen_pdf.append(pdf_bytes)
         calls["n"] += 1
         return "this is not json" if calls["n"] == 1 else json.dumps(good)
 
@@ -189,6 +191,7 @@ def test_gemini_path_with_mocked_api(fresh, monkeypatch):
     inv_id, run_, d = run(fresh, "01")
     step = {s["key"]: s for s in run_["steps"]}["ai_extraction"]
     assert step["details"]["method"] == "gemini" and step["details"]["attempts"] == 2
+    assert seen_pdf == [None, None]  # text-based PDF: only text is sent
     assert d["status"] == "APPROVED"
     assert fresh.get(f"/api/invoices/{inv_id}").json()["extraction_method"] == "gemini"
 
@@ -242,3 +245,28 @@ def test_gemini_auth_error_fails_fast(fresh, monkeypatch):
     monkeypatch.setattr(ai_extractor.GeminiExtractor, "_call", fake_call)
     _, run_, d = run(fresh, "01")
     assert len(used) == 1 and run_["status"] == "failed" and d["status"] == "NEEDS_REVIEW"
+
+
+@pytest.mark.skipif(not ocr_service.is_available(), reason="tesseract not installed")
+def test_gemini_gets_the_file_for_scanned_invoices(fresh, monkeypatch):
+    import json
+
+    from app.core.config import settings
+    from app.services import ai_extractor
+
+    seen = []
+
+    def fake_call(self, model, pdf_bytes, text_hint, extra=""):
+        seen.append(pdf_bytes)
+        return json.dumps({"invoice_number": "KL/INV/7781", "invoice_date": "2026-11-25", "vendor_name": "Kaveri Logistics Pvt Ltd",
+                           "vendor_tax_id": "33AAGCK5528L1Z2", "po_number": "PO-1003", "currency": "INR", "subtotal": 74000,
+                           "tax_amount": 8880, "total_amount": 82880,
+                           "line_items": [{"description": "Freight Chennai to Bengaluru (full truck load)", "quantity": 4, "unit_price": 18500, "tax_rate": 12, "line_total": 74000}]})
+
+    monkeypatch.setattr(settings, "EXTRACTION_MODE", "auto")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_extractor.GeminiExtractor, "__init__", lambda self, api_key, model: setattr(self, "model", model))
+    monkeypatch.setattr(ai_extractor.GeminiExtractor, "_call", fake_call)
+    _, _, d = run(fresh, "06")
+    assert seen and seen[0] is not None and seen[0].startswith(b"%PDF")
+    assert d["status"] == "APPROVED"

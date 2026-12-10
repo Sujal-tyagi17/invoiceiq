@@ -220,7 +220,9 @@ def _ai_extraction(db: Session, ctx: Ctx):
     inv = ctx.invoice
     if settings.gemini_enabled:
         extractor = GeminiExtractor(settings.GEMINI_API_KEY, settings.GEMINI_MODEL)
-        outcome = extractor.extract(Path(inv.stored_path).read_bytes(), ctx.text)
+        send_pdf = settings.GEMINI_SEND_PDF == "always" or ctx.text_source != "pdf_text"
+        outcome = extractor.extract(Path(inv.stored_path).read_bytes() if send_pdf else None, ctx.text)
+        outcome.notes.append("Gemini input: " + ("PDF file + text (scanned or low-text document)" if send_pdf else "extracted text only (text-based PDF, faster)"))
     else:
         if not ctx.text.strip():
             raise RuntimeError("No text available for the rule-based parser")

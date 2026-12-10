@@ -92,13 +92,19 @@ class GeminiExtractor:
         self._client = genai.Client(api_key=api_key)
         self.model = model
 
-    def _call(self, model: str, pdf_bytes: bytes, text_hint: str, extra: str = "") -> str:
+    def _call(self, model: str, pdf_bytes: bytes | None, text_hint: str, extra: str = "") -> str:
         from google.genai import types
 
-        contents = [
-            types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"),
-            GEMINI_PROMPT + extra + ("\n\nText layer / OCR of the document (may be imperfect):\n" + text_hint[:12000] if text_hint else ""),
-        ]
+        prompt = GEMINI_PROMPT + extra
+        if pdf_bytes is None:
+            # Text-based PDF: the extracted text (with table rows rebuilt line by line) is enough
+            # and is much faster than uploading the file.
+            contents = [prompt + "\n\nInvoice text, extracted from the PDF text layer line by line:\n" + text_hint[:12000]]
+        else:
+            contents = [
+                types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"),
+                prompt + ("\n\nText layer / OCR of the document (may be imperfect):\n" + text_hint[:12000] if text_hint else ""),
+            ]
         config = {"response_mime_type": "application/json", "temperature": 0}
         # Reading fields off a page needs no step-by-step reasoning; Gemini 2.5 "thinking"
         # is on by default and was most of the latency, so it is turned off here.
@@ -113,7 +119,7 @@ class GeminiExtractor:
         chain = [self.model] + [m.strip() for m in settings.GEMINI_FALLBACK_MODELS.split(",") if m.strip()]
         return list(dict.fromkeys(chain))
 
-    def extract(self, pdf_bytes: bytes, text_hint: str) -> ExtractionOutcome:
+    def extract(self, pdf_bytes: bytes | None, text_hint: str) -> ExtractionOutcome:
         notes: list[str] = []
         calls = 0
         last_api_error = ""
