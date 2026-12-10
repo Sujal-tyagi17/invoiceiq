@@ -1,0 +1,12 @@
+.env
+.env.local
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/invoiceiq.db*
+backend/uploads/
+node_modules/
+frontend/.next/
+frontend/out/
+.DS_Store
+!backend/uploads/.gitkeep

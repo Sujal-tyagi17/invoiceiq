@@ -1,0 +1,38 @@
+{
+  "_note": "Fictional companies and tax IDs for demo purposes only. PO approved_amount is pre-tax and equals the sum of its lines.",
+  "vendors": [
+    {"vendor_code": "V-1001", "name": "Nimbus Cloud Solutions Pvt Ltd", "tax_id": "29AAKCN4821M1Z5", "address": "4th Floor, 88 Residency Road, Bengaluru 560025", "email": "billing@nimbuscloud.example", "status": "approved"},
+    {"vendor_code": "V-1002", "name": "Sahyadri Office Supplies LLP", "tax_id": "27AAPFS7310K1ZQ", "address": "Plot 12, Bhosari MIDC, Pune 411026", "email": "accounts@sahyadri.example", "status": "approved"},
+    {"vendor_code": "V-1003", "name": "Kaveri Logistics Pvt Ltd", "tax_id": "33AAGCK5528L1Z2", "address": "21 GST Road, Guindy, Chennai 600032", "email": "ar@kaverilogistics.example", "status": "approved"},
+    {"vendor_code": "V-1004", "name": "Vertex Facility Services Pvt Ltd", "tax_id": "07AACCV9014H1ZM", "address": "B-44 Okhla Phase II, New Delhi 110020", "email": "invoices@vertexfs.example", "status": "approved"},
+    {"vendor_code": "V-1005", "name": "Indigo Print & Packaging Co.", "tax_id": "24AAEFI2267R1Z9", "address": "7 Naroda GIDC, Ahmedabad 382330", "email": "billing@indigopack.example", "status": "approved"},
+    {"vendor_code": "V-1006", "name": "Orbit Electricals Traders", "tax_id": "09ABCFO1123P1Z4", "address": "C-9 Sector 63, Noida 201301", "email": "orbit@electricals.example", "status": "blocked"}
+  ],
+  "purchase_orders": [
+    {"po_number": "PO-1001", "vendor_code": "V-1001", "po_date": "2026-11-02", "description": "Cloud hosting - November", "items": [
+      {"description": "Cloud hosting - standard tier (monthly)", "quantity": 10, "unit_price": 5000, "tax_rate": 18}]},
+    {"po_number": "PO-1002", "vendor_code": "V-1002", "po_date": "2026-11-05", "description": "Office consumables Q4", "items": [
+      {"description": "A4 copier paper 75 GSM (ream)", "quantity": 200, "unit_price": 280, "tax_rate": 12},
+      {"description": "Laser toner cartridge 88A", "quantity": 10, "unit_price": 3200, "tax_rate": 18}]},
+    {"po_number": "PO-1003", "vendor_code": "V-1003", "po_date": "2026-11-06", "description": "Line-haul freight Chennai-Bengaluru", "items": [
+      {"description": "Freight Chennai to Bengaluru (full truck load)", "quantity": 4, "unit_price": 18500, "tax_rate": 12}]},
+    {"po_number": "PO-1004", "vendor_code": "V-1004", "po_date": "2026-10-28", "description": "Housekeeping - November", "items": [
+      {"description": "Housekeeping services - November 2026", "quantity": 1, "unit_price": 125000, "tax_rate": 18}]},
+    {"po_number": "PO-1005", "vendor_code": "V-1005", "po_date": "2026-11-08", "description": "Corrugated shipping boxes", "items": [
+      {"description": "Corrugated shipping box 5-ply (large)", "quantity": 2000, "unit_price": 42, "tax_rate": 18}]},
+    {"po_number": "PO-1006", "vendor_code": "V-1001", "po_date": "2026-10-15", "description": "Managed backup - annual", "items": [
+      {"description": "Managed backup service (monthly)", "quantity": 12, "unit_price": 3500, "tax_rate": 18}]},
+    {"po_number": "PO-1007", "vendor_code": "V-1002", "po_date": "2026-11-10", "description": "Ergonomic office chairs", "items": [
+      {"description": "Ergonomic office chair with headrest", "quantity": 15, "unit_price": 6800, "tax_rate": 18}]},
+    {"po_number": "PO-1008", "vendor_code": "V-1003", "po_date": "2026-11-20", "description": "Warehousing - December", "items": [
+      {"description": "Warehousing services - December 2026", "quantity": 1, "unit_price": 60000, "tax_rate": 18}]},
+    {"po_number": "PO-1009", "vendor_code": "V-1004", "po_date": "2026-11-12", "description": "Pest control - quarterly", "items": [
+      {"description": "Pest control treatment (quarterly)", "quantity": 1, "unit_price": 18000, "tax_rate": 18}]},
+    {"po_number": "PO-1010", "vendor_code": "V-1005", "po_date": "2026-11-14", "description": "Product brochures", "items": [
+      {"description": "Printed product brochure A5 (4 page)", "quantity": 5000, "unit_price": 12, "tax_rate": 18}]},
+    {"po_number": "PO-1011", "vendor_code": "V-1001", "po_date": "2026-11-15", "description": "Collaboration software licences", "items": [
+      {"description": "Collaboration suite licence (annual, per user)", "quantity": 25, "unit_price": 2400, "tax_rate": 18}]},
+    {"po_number": "PO-1012", "vendor_code": "V-1003", "po_date": "2026-11-20", "description": "Warehousing - January", "items": [
+      {"description": "Warehousing services - January 2027", "quantity": 1, "unit_price": 60000, "tax_rate": 18}]}
+  ]
+}
