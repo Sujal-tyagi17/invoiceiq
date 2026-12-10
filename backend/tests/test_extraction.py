@@ -92,8 +92,14 @@ def test_gemini_request_disables_thinking_for_25_models():
     ex = GeminiExtractor.__new__(GeminiExtractor)
     ex._client = SimpleNamespace(models=Models())
     ex.model = "gemini-2.5-flash"
-    ex._call("gemini-2.5-flash", b"%PDF-1.4", "text")
-    ex._call("gemini-2.0-flash", b"%PDF-1.4", "text")
+    for model in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite"):
+        ex._call(model, b"%PDF-1.4", "text")
     assert sent["gemini-2.5-flash"].thinking_config.thinking_budget == 0
+    assert sent["gemini-2.5-flash"].temperature == 0
     assert sent["gemini-2.0-flash"].thinking_config is None
+    # Gemini 3+: thinking level instead of budget, no sampling parameters
+    for m in ("gemini-3.8-flash", "gemini-3.5-flash-lite"):
+        assert str(sent[m].thinking_config.thinking_level).lower().endswith("low")
+        assert sent[m].thinking_config.thinking_budget is None
+        assert sent[m].temperature is None
     assert sent["gemini-2.5-flash"].response_mime_type == "application/json"

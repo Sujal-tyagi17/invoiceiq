@@ -110,7 +110,7 @@ Without a key, the app runs in **TEST MODE**: a deterministic, label-based parse
 
 ### Environment variables
 
-`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_THINKING_BUDGET` (0 = fast, default), `TESSERACT_CMD`, `DATABASE_URL`, `FRONTEND_ORIGIN`, `NEXT_PUBLIC_API_URL` (frontend), `TOLERANCE_PERCENT`, `TOLERANCE_ABSOLUTE`, `MIN_EXTRACTION_CONFIDENCE`, `MIN_OCR_CONFIDENCE`, `POSSIBLE_DUPLICATE_WINDOW_DAYS`, `MAX_UPLOAD_MB`, `STAGE_DELAY_MS`, `DEMO_USER`, `ALLOW_DEMO_RESET`. See `.env.example`.
+`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_THINKING_BUDGET` (Gemini 2.5, 0 = fast), `GEMINI_THINKING_LEVEL` (Gemini 3+, low = fast), `TESSERACT_CMD`, `DATABASE_URL`, `FRONTEND_ORIGIN`, `NEXT_PUBLIC_API_URL` (frontend), `TOLERANCE_PERCENT`, `TOLERANCE_ABSOLUTE`, `MIN_EXTRACTION_CONFIDENCE`, `MIN_OCR_CONFIDENCE`, `POSSIBLE_DUPLICATE_WINDOW_DAYS`, `MAX_UPLOAD_MB`, `STAGE_DELAY_MS`, `DEMO_USER`, `ALLOW_DEMO_RESET`. See `.env.example`.
 
 `STAGE_DELAY_MS` (default 200) adds a short pause between stages so a live audience can follow them. The pause is excluded from the measured durations. Set it to 0 for full speed.
 

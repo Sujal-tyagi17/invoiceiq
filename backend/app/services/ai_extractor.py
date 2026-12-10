@@ -82,6 +82,22 @@ def _is_transient(exc: Exception) -> bool:
     return any(t.lower() in text.lower() for t in _TRANSIENT)
 
 
+def gemini_config(model: str) -> dict:
+    """Request settings per model family. Reading fields off a page needs little reasoning,
+    so 'thinking' is kept to the minimum each family allows (it was most of the latency).
+    Gemini 3+ uses thinking levels and ignores sampling parameters such as temperature."""
+    config: dict = {"response_mime_type": "application/json"}
+    m = re.match(r"gemini-(\d+)(?:\.(\d+))?", model)
+    major, minor = (int(m.group(1)), int(m.group(2) or 0)) if m else (0, 0)
+    if major >= 3:
+        config["thinking"] = {"thinking_level": settings.GEMINI_THINKING_LEVEL}
+    else:
+        config["temperature"] = 0
+        if (major, minor) == (2, 5) and settings.GEMINI_THINKING_BUDGET >= 0:
+            config["thinking"] = {"thinking_budget": settings.GEMINI_THINKING_BUDGET}
+    return config
+
+
 class GeminiExtractor:
     """Calls Gemini with retries on temporary errors (503 overload, 429 rate limit, timeouts)
     and falls back to the configured backup models before giving up."""
@@ -106,11 +122,9 @@ class GeminiExtractor:
                 prompt + ("\n\nOCR text of the document. It may contain misread characters: always read values from the "
                           "document image itself and use this text only as a hint.\n" + text_hint[:12000] if text_hint else ""),
             ]
-        config = {"response_mime_type": "application/json", "temperature": 0}
-        # Reading fields off a page needs no step-by-step reasoning; Gemini 2.5 "thinking"
-        # is on by default and was most of the latency, so it is turned off here.
-        if "2.5" in model and settings.GEMINI_THINKING_BUDGET >= 0:
-            config["thinking_config"] = types.ThinkingConfig(thinking_budget=settings.GEMINI_THINKING_BUDGET)
+        config = gemini_config(model)
+        if "thinking" in config:
+            config["thinking_config"] = types.ThinkingConfig(**config.pop("thinking"))
         response = self._client.models.generate_content(
             model=model, contents=contents, config=types.GenerateContentConfig(**config),
         )

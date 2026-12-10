@@ -24,8 +24,10 @@ class Settings:
     GEMINI_API_KEY: str | None = _env("GEMINI_API_KEY")
     GEMINI_MODEL: str = _env("GEMINI_MODEL", "gemini-2.5-flash")
     # Tried in order if the primary model is overloaded (503) or rate limited (429).
-    GEMINI_FALLBACK_MODELS: str = _env("GEMINI_FALLBACK_MODELS", "gemini-2.5-flash-lite,gemini-2.0-flash")
-    # 0 = no "thinking" (fast). -1 = model default.
+    GEMINI_FALLBACK_MODELS: str = _env("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-3.8-flash,gemini-2.5-flash-lite")
+    # Gemini 3+: thinking level low|medium|high ("low" is fastest).
+    GEMINI_THINKING_LEVEL: str = _env("GEMINI_THINKING_LEVEL", "low")
+    # Gemini 2.5: 0 = no "thinking" (fast). -1 = model default.
     GEMINI_THINKING_BUDGET: int = int(_env("GEMINI_THINKING_BUDGET", "0"))
     # "auto": send only extracted text for text-based PDFs, the file itself for scanned ones. "always": always send the file.
     GEMINI_SEND_PDF: str = _env("GEMINI_SEND_PDF", "auto")
