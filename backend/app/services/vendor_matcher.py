@@ -11,6 +11,7 @@ from app.models.entities import Vendor
 from app.schemas.extraction import ExtractedInvoice
 from app.services.checks import REJECT, REVIEW, Check, failed, passed, warn
 
+GSTIN_FORMAT = re.compile(r"\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]")
 _SUFFIXES = {"pvt", "private", "ltd", "limited", "llp", "inc", "co", "company", "the", "corp", "corporation"}
 
 
@@ -88,12 +89,22 @@ def match_vendor(db: Session, data: ExtractedInvoice, low_confidence: bool = Fal
                            f"Vendor matched by approximate name ({sim:.0%} similar to '{vendor.name}'). Confirm identity.",
                            severity=REVIEW, similarity=round(sim, 3), **detail))
 
-    if tax and vendor.tax_id and normalize_tax_id(vendor.tax_id) != tax:
+    master_tax = normalize_tax_id(vendor.tax_id)
+    if tax and vendor.tax_id and master_tax != tax and not GSTIN_FORMAT.fullmatch(tax) and GSTIN_FORMAT.fullmatch(master_tax):
+        close = SequenceMatcher(None, tax, master_tax).ratio() >= 0.85
+        checks.append(warn("vendor_tax_id_unreadable", "vendor",
+                           f"Tax ID on invoice reads '{data.vendor_tax_id}', which is not a valid 15-character GSTIN"
+                           + (f" and is one or two characters off the vendor master ({vendor.tax_id}) — most likely a scanning or reading error." if close else ".")
+                           + " Verify it against the document.",
+                           severity=REVIEW, invoice_tax_id=data.vendor_tax_id, master_tax_id=vendor.tax_id))
+    elif tax and vendor.tax_id and master_tax != tax:
         checks.append(failed("vendor_tax_id", "vendor",
                              f"Tax ID on invoice ({data.vendor_tax_id}) does not match the vendor master ({vendor.tax_id}). Possible identity or bank-detail fraud.",
                              invoice_tax_id=data.vendor_tax_id, master_tax_id=vendor.tax_id))
     elif not tax:
-        checks.append(warn("vendor_tax_id", "vendor", "No vendor tax ID (GSTIN) printed on the invoice.", severity=REVIEW))
+        checks.append(warn("vendor_tax_id_missing", "vendor",
+                           "No readable vendor tax ID (GSTIN) was found on the invoice, so the vendor's identity is confirmed by name only.",
+                           severity=REVIEW))
     else:
         checks.append(passed("vendor_tax_id", "vendor", f"Tax ID {vendor.tax_id} matches the vendor master."))
 

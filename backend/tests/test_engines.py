@@ -146,3 +146,26 @@ def test_missing_info_is_review_not_reject():
     d = decide([failed("required_invoice_number", "extraction", "missing")])
     assert d.status == "NEEDS_REVIEW"
     assert isinstance(Check, type)
+
+
+def test_misread_gstin_is_unreadable_not_fraud(db):
+    vm = match_vendor(db, inv(vendor_name="Kaveri Logistics Pvt Ltd", vendor_tax_id="33AAGCK5528L12Z2"))
+    keys = {c.key: c for c in vm.checks}
+    assert "vendor_tax_id_unreadable" in keys and "fraud" not in keys["vendor_tax_id_unreadable"].message
+    assert keys["vendor_tax_id_unreadable"].severity == "review"
+
+
+def test_currency_mismatch_skips_price_and_amount_comparison(db):
+    po = db.query(PurchaseOrder).filter_by(po_number="PO-1011").one()
+    usd = inv(po_number="PO-1011", currency="USD", subtotal="145", tax_amount="0", total_amount="145",
+              line_items=[{"description": "Collaboration suite licence (annual, per user)", "quantity": 5, "unit_price": 29, "tax_rate": 0, "line_total": 145}])
+    pm = match_po(db, usd, match_vendor(db, usd).vendor)
+    assert not any(c.key == "po_unit_price" for c in pm.checks)
+    checks, summary = validate_financials(db, usd, po, None)
+    k = _by_key(checks)
+    assert k["currency"].status == "fail" and "po_amount" not in k and "po_comparison" not in summary
+
+
+def test_possible_duplicate_has_its_own_action():
+    d = decide([warn("possible_duplicate", "duplicate", "maybe dup", severity="review")])
+    assert d.status == "NEEDS_REVIEW" and d.report["recommended_actions"][0].startswith("Compare with the earlier invoice")

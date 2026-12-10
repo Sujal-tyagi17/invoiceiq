@@ -14,9 +14,12 @@ APPROVED, NEEDS_REVIEW, REJECTED = "APPROVED", "NEEDS_REVIEW", "REJECTED"
 
 NEXT_ACTIONS = {
     "duplicate": "Do not pay. Inform the vendor this invoice was already received and link the original record.",
+    "possible_duplicate": "Compare with the earlier invoice before paying: if it is the same bill, reject it; if it is a separate bill (e.g. a different month), approve it with a note.",
     "vendor_registered": "Do not pay. The vendor must complete onboarding with procurement before invoices can be accepted.",
     "vendor_status": "Do not pay. Vendor is blocked in the master; escalate to procurement.",
     "vendor_identified": "Identify the vendor from the document and correct the vendor fields.",
+    "vendor_tax_id_missing": "Check the GSTIN on the document against the vendor master and enter it, then re-validate.",
+    "vendor_tax_id_unreadable": "Read the GSTIN from the document image and correct the field, then re-validate.",
     "vendor_tax_id": "Verify the vendor's GSTIN with procurement before paying — a changed tax ID can indicate fraud.",
     "vendor_name_match": "Confirm the vendor identity against the vendor master.",
     "required_invoice_number": "Request a corrected invoice from the vendor showing an invoice number.",

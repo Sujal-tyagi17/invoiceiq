@@ -159,7 +159,10 @@ def validate_financials(db: Session, data: ExtractedInvoice, po: PurchaseOrder |
         return checks, summary
 
     if data.currency and data.currency != po.currency:
-        checks.append(failed("currency", "financial", f"Invoice currency {data.currency} differs from PO currency {po.currency}."))
+        checks.append(failed("currency", "financial",
+                             f"Invoice currency {data.currency} differs from PO currency {po.currency}. Amounts in different currencies "
+                             "are not compared; confirm the billing currency and exchange rate with the buyer."))
+        return checks, summary
     elif not data.currency:
         checks.append(warn("currency", "financial", f"Currency not printed; assumed PO currency {po.currency} for comparison.", severity=INFO))
     else:

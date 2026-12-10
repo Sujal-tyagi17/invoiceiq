@@ -93,7 +93,9 @@ def compare_lines(data: ExtractedInvoice, po: PurchaseOrder) -> tuple[list[dict]
         if li.quantity is not None and li.quantity > best.quantity:
             status = "quantity_exceeds_po"
             qty_issues.append(f"'{best.description}': invoiced {li.quantity} vs PO {best.quantity}")
-        if li.unit_price is not None and best.unit_price:
+        if data.currency and data.currency != po.currency:
+            row["note"] = f"Prices not compared: invoice is in {data.currency}, PO is in {po.currency}"
+        elif li.unit_price is not None and best.unit_price:
             price_diff = money(li.unit_price - best.unit_price)
             price_pct = (price_diff / best.unit_price * 100).quantize(Decimal("0.01"))
             row["unit_price_difference"] = price_diff

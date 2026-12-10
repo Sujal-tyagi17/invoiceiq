@@ -103,7 +103,8 @@ class GeminiExtractor:
         else:
             contents = [
                 types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"),
-                prompt + ("\n\nText layer / OCR of the document (may be imperfect):\n" + text_hint[:12000] if text_hint else ""),
+                prompt + ("\n\nOCR text of the document. It may contain misread characters: always read values from the "
+                          "document image itself and use this text only as a hint.\n" + text_hint[:12000] if text_hint else ""),
             ]
         config = {"response_mime_type": "application/json", "temperature": 0}
         # Reading fields off a page needs no step-by-step reasoning; Gemini 2.5 "thinking"

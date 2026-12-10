@@ -83,7 +83,7 @@ def detect_duplicates(db: Session, invoice: Invoice, data: ExtractedInvoice, ven
                 near.append(p)
         if near:
             return DuplicateResult(None, "possible", [warn(
-                "duplicate", "duplicate",
+                "possible_duplicate", "duplicate",
                 f"Possible duplicate: invoice #{near[0].id} from the same vendor has the same total and a date within "
                 f"{settings.POSSIBLE_DUPLICATE_WINDOW_DAYS} days but a different invoice number ({near[0].invoice_number}).",
                 severity=REVIEW, previous=_summary(near[0]),
