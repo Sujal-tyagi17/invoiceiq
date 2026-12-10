@@ -103,6 +103,14 @@ export function Candidates({ items }: { items: any[] }) {
 
 function StepDetails({ step }: { step: Step }) {
   const d = step.details ?? {};
+  if (step.status === "failed") {
+    return (
+      <div className="rounded-md bg-rose-50 px-3 py-2 text-xs text-rose-800">
+        This stage stopped with an error, so later stages did not run. Nothing was guessed or filled in. Use <b>Retry processing</b> once the cause is fixed
+        (for a temporary AI-service error, simply retry in a minute).
+      </div>
+    );
+  }
   switch (step.key) {
     case "received":
       return <KV rows={[["File", d.filename], ["Size", d.size_bytes ? `${(d.size_bytes / 1024).toFixed(1)} KB` : null], ["SHA-256", <code key="h" className="break-all font-mono text-[11px]">{d.sha256}</code>]]} />;
@@ -125,7 +133,7 @@ function StepDetails({ step }: { step: Step }) {
           </div>
           <KV rows={FIELD_LABELS.map(([k, label]) => [label, ["subtotal", "tax_amount", "total_amount"].includes(k) ? (e[k] != null ? money(e[k], e.currency) : null) : k.endsWith("date") ? (e[k] ? date(e[k]) : null) : e[k]])} />
           <div className="text-xs text-slate-500">{e.line_items?.length ?? 0} line item(s) extracted. Missing values are left empty, never guessed.</div>
-          {d.notes?.map((n: string) => <div key={n} className="text-xs text-amber-700">{n}</div>)}
+          {d.notes?.map((n: string, i: number) => <div key={i} className="text-xs text-amber-700">{n}</div>)}
         </div>
       );
     }

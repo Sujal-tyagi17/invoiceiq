@@ -178,7 +178,7 @@ def test_gemini_path_with_mocked_api(fresh, monkeypatch):
             "missing_fields": [], "extraction_warnings": [],
             "field_confidence": {k: 0.97 for k in ["invoice_number", "invoice_date", "vendor_name", "vendor_tax_id", "po_number", "currency", "subtotal", "tax_amount", "total_amount"]}}
 
-    def fake_call(self, pdf_bytes, text_hint, extra=""):
+    def fake_call(self, model, pdf_bytes, text_hint, extra=""):
         calls["n"] += 1
         return "this is not json" if calls["n"] == 1 else json.dumps(good)
 
@@ -191,3 +191,54 @@ def test_gemini_path_with_mocked_api(fresh, monkeypatch):
     assert step["details"]["method"] == "gemini" and step["details"]["attempts"] == 2
     assert d["status"] == "APPROVED"
     assert fresh.get(f"/api/invoices/{inv_id}").json()["extraction_method"] == "gemini"
+
+
+def test_gemini_overload_retries_then_falls_back(fresh, monkeypatch):
+    """503 'high demand' on the primary model: retried, then the backup model is used."""
+    import json
+
+    from app.core.config import settings
+    from app.services import ai_extractor
+
+    good = {"invoice_number": "INV-NC-2026-0411", "invoice_date": "2026-11-28", "vendor_name": "Nimbus Cloud Solutions Pvt Ltd",
+            "vendor_tax_id": "29AAKCN4821M1Z5", "po_number": "PO-1001", "currency": "INR", "subtotal": 50000,
+            "tax_amount": 9000, "total_amount": 59000,
+            "line_items": [{"description": "Cloud hosting - standard tier (monthly)", "quantity": 10, "unit_price": 5000, "tax_rate": 18, "line_total": 50000}]}
+    used = []
+
+    def fake_call(self, model, pdf_bytes, text_hint, extra=""):
+        used.append(model)
+        if model == "primary-model":
+            raise RuntimeError("503 UNAVAILABLE. This model is currently experiencing high demand.")
+        return json.dumps(good)
+
+    monkeypatch.setattr(settings, "EXTRACTION_MODE", "auto")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "GEMINI_MODEL", "primary-model")
+    monkeypatch.setattr(settings, "GEMINI_FALLBACK_MODELS", "backup-model")
+    monkeypatch.setattr(settings, "GEMINI_RETRY_BACKOFF_S", 0)
+    monkeypatch.setattr(ai_extractor.GeminiExtractor, "__init__", lambda self, api_key, model: setattr(self, "model", model))
+    monkeypatch.setattr(ai_extractor.GeminiExtractor, "_call", fake_call)
+    _, run_, d = run(fresh, "01")
+    assert used == ["primary-model"] * 3 + ["backup-model"]  # 1 try + 2 retries, then backup
+    step = {s["key"]: s for s in run_["steps"]}["ai_extraction"]
+    assert step["details"]["model"] == "backup-model"
+    assert d["status"] == "APPROVED"
+
+
+def test_gemini_auth_error_fails_fast(fresh, monkeypatch):
+    from app.core.config import settings
+    from app.services import ai_extractor
+
+    used = []
+
+    def fake_call(self, model, *a, **k):
+        used.append(model)
+        raise RuntimeError("400 INVALID_ARGUMENT. API key not valid.")
+
+    monkeypatch.setattr(settings, "EXTRACTION_MODE", "auto")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "bad")
+    monkeypatch.setattr(ai_extractor.GeminiExtractor, "__init__", lambda self, api_key, model: setattr(self, "model", model))
+    monkeypatch.setattr(ai_extractor.GeminiExtractor, "_call", fake_call)
+    _, run_, d = run(fresh, "01")
+    assert len(used) == 1 and run_["status"] == "failed" and d["status"] == "NEEDS_REVIEW"

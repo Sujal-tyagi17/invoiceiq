@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
-import { ArrowLeft, FileSearch, Loader2, UploadCloud } from "lucide-react";
+import { ArrowLeft, FileSearch, Loader2, RotateCw, UploadCloud } from "lucide-react";
 import { usePolling } from "@/hooks/use-api";
-import { apiGet } from "@/lib/api";
+import { apiGet, apiSend } from "@/lib/api";
 import type { DecisionRecord, InvoiceRow, Run } from "@/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,19 @@ export default function ProcessingPage({ params }: { params: Promise<{ id: strin
   const { data, error } = usePolling<Proc>(`/api/invoices/${id}/processing`, done, 400);
   const [decision, setDecision] = useState<DecisionRecord | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
+  const retry = async () => {
+    setRetrying(true);
+    setRetryError(null);
+    try {
+      await apiSend(`/api/invoices/${id}/process`, "POST");
+      window.location.reload();
+    } catch (e) {
+      setRetryError((e as Error).message);
+      setRetrying(false);
+    }
+  };
   const finished = data ? done(data) : false;
 
   useEffect(() => {
@@ -108,7 +121,17 @@ export default function ProcessingPage({ params }: { params: Promise<{ id: strin
               ) : (
                 <LoadingBlock rows={3} />
               )}
-              {run.status === "failed" && run.error && <div className="mt-3"><ErrorState message={`Run failed: ${run.error}`} /></div>}
+              {run.status === "failed" && (
+                <div className="mt-3 space-y-2">
+                  {run.error && <ErrorState message={`Run failed: ${run.error}`} />}
+                  {run.run_type === "initial" && (
+                    <Button variant="outline" className="w-full" onClick={retry} disabled={retrying}>
+                      {retrying ? <Loader2 className="animate-spin" /> : <RotateCw />} Retry processing
+                    </Button>
+                  )}
+                  {retryError && <ErrorState message={retryError} />}
+                </div>
+              )}
             </CardContent>
           </Card>
           <Card>

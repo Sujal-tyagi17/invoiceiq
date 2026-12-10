@@ -23,6 +23,10 @@ class Settings:
     # Secrets / connections
     GEMINI_API_KEY: str | None = _env("GEMINI_API_KEY")
     GEMINI_MODEL: str = _env("GEMINI_MODEL", "gemini-2.5-flash")
+    # Tried in order if the primary model is overloaded (503) or rate limited (429).
+    GEMINI_FALLBACK_MODELS: str = _env("GEMINI_FALLBACK_MODELS", "gemini-2.5-flash-lite,gemini-2.0-flash")
+    GEMINI_MAX_RETRIES: int = int(_env("GEMINI_MAX_RETRIES", "2"))
+    GEMINI_RETRY_BACKOFF_S: float = float(_env("GEMINI_RETRY_BACKOFF_S", "2"))
     DATABASE_URL: str = _env("DATABASE_URL", f"sqlite:///{BACKEND_DIR / 'invoiceiq.db'}")
     FRONTEND_ORIGIN: str = _env("FRONTEND_ORIGIN", "http://localhost:3000")
 

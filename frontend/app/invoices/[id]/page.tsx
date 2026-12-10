@@ -4,7 +4,7 @@ import Link from "next/link";
 import { use } from "react";
 import { ArrowLeft, Copy, ExternalLink, History, ListChecks, UserCheck, Bot, PencilLine } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
-import { fileUrl, previewUrl } from "@/lib/api";
+import { apiSend, fileUrl, previewUrl } from "@/lib/api";
 import type { InvoiceDetail } from "@/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -60,7 +60,14 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
             <h1 className="text-xl font-semibold tracking-tight text-slate-900">{inv.invoice_number ?? <span className="italic text-slate-400">No invoice number</span>}</h1>
             <DecisionBadge status={inv.decision} />
             <MethodBadge method={inv.extraction_method} />
-            {inv.status === "failed" && <Badge variant="danger">processing failed</Badge>}
+            {inv.status === "failed" && (
+              <>
+                <Badge variant="danger">processing failed</Badge>
+                <Button size="sm" variant="outline" onClick={async () => { await apiSend(`/api/invoices/${inv.id}/process`, "POST"); window.location.href = `/invoices/${inv.id}/processing`; }}>
+                  Retry processing
+                </Button>
+              </>
+            )}
           </div>
           <p className="mt-1 text-sm text-slate-500">
             {inv.vendor_name ?? "Unknown vendor"} · {money(inv.total_amount, cur)} · invoice #{inv.id}

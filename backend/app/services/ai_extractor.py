@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -71,14 +72,27 @@ Rules:
 """
 
 
+_TRANSIENT = ("503", "429", "500", "502", "504", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "overloaded",
+              "high demand", "DEADLINE", "timed out", "timeout", "Connection", "INTERNAL")
+_MODEL_MISSING = ("404", "NOT_FOUND", "not found", "is not supported")
+
+
+def _is_transient(exc: Exception) -> bool:
+    text = f"{type(exc).__name__} {exc}"
+    return any(t.lower() in text.lower() for t in _TRANSIENT)
+
+
 class GeminiExtractor:
+    """Calls Gemini with retries on temporary errors (503 overload, 429 rate limit, timeouts)
+    and falls back to the configured backup models before giving up."""
+
     def __init__(self, api_key: str, model: str):
         from google import genai  # imported lazily so tests run without the SDK configured
 
         self._client = genai.Client(api_key=api_key)
         self.model = model
 
-    def _call(self, pdf_bytes: bytes, text_hint: str, extra: str = "") -> str:
+    def _call(self, model: str, pdf_bytes: bytes, text_hint: str, extra: str = "") -> str:
         from google.genai import types
 
         contents = [
@@ -86,30 +100,55 @@ class GeminiExtractor:
             GEMINI_PROMPT + extra + ("\n\nText layer / OCR of the document (may be imperfect):\n" + text_hint[:12000] if text_hint else ""),
         ]
         response = self._client.models.generate_content(
-            model=self.model,
+            model=model,
             contents=contents,
             config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0),
         )
         return response.text or ""
 
+    def _models(self) -> list[str]:
+        chain = [self.model] + [m.strip() for m in settings.GEMINI_FALLBACK_MODELS.split(",") if m.strip()]
+        return list(dict.fromkeys(chain))
+
     def extract(self, pdf_bytes: bytes, text_hint: str) -> ExtractionOutcome:
-        last_error = ""
-        for attempt in (1, 2):
-            extra = "" if attempt == 1 else f"\n\nYour previous answer was invalid ({last_error}). Return valid JSON only."
-            try:
-                raw = self._call(pdf_bytes, text_hint, extra)
-            except Exception as exc:  # network / quota / auth
-                raise ExtractionError(f"Gemini API call failed: {exc}") from exc
-            try:
-                data = parse_model_json(raw)
-                return ExtractionOutcome(
-                    data=data, method=METHOD_GEMINI, confidence=overall_confidence(data),
-                    model=self.model, attempts=attempt,
-                )
-            except ExtractionError as exc:
-                last_error = str(exc)[:300]
-                logger.warning("Gemini returned invalid JSON (attempt %d): %s", attempt, last_error)
-        raise ExtractionError(f"Gemini returned invalid structured output twice: {last_error}")
+        notes: list[str] = []
+        calls = 0
+        last_api_error = ""
+        for model in self._models():
+            last_json_error = ""
+            json_attempt = 0
+            transient_attempt = 0
+            while True:
+                extra = "" if not last_json_error else f"\n\nYour previous answer was invalid ({last_json_error}). Return valid JSON only."
+                calls += 1
+                try:
+                    raw = self._call(model, pdf_bytes, text_hint, extra)
+                except Exception as exc:  # network / quota / auth / overload
+                    last_api_error = f"{model}: {exc}"[:400]
+                    if _is_transient(exc) and transient_attempt < settings.GEMINI_MAX_RETRIES:
+                        transient_attempt += 1
+                        wait = settings.GEMINI_RETRY_BACKOFF_S * (2 ** (transient_attempt - 1))
+                        logger.warning("Gemini %s temporary error, retry %d in %.1fs: %s", model, transient_attempt, wait, exc)
+                        notes.append(f"{model}: temporary error, retried ({str(exc)[:80]})")
+                        time.sleep(wait)
+                        continue
+                    if _is_transient(exc) or any(t.lower() in str(exc).lower() for t in _MODEL_MISSING):
+                        notes.append(f"{model}: unavailable after retries, trying backup model")
+                        break  # next model
+                    raise ExtractionError(f"Gemini API call failed: {exc}") from exc
+                try:
+                    data = parse_model_json(raw)
+                    if model != self.model:
+                        notes.append(f"Primary model unavailable; extracted with backup model {model}.")
+                    return ExtractionOutcome(data=data, method=METHOD_GEMINI, confidence=overall_confidence(data),
+                                             model=model, attempts=calls, notes=notes)
+                except ExtractionError as exc:
+                    json_attempt += 1
+                    last_json_error = str(exc)[:300]
+                    logger.warning("Gemini returned invalid JSON (attempt %d): %s", json_attempt, last_json_error)
+                    if json_attempt >= 2:
+                        raise ExtractionError(f"Gemini returned invalid structured output twice: {last_json_error}")
+        raise ExtractionError(f"Gemini is temporarily unavailable (tried {', '.join(self._models())}). Last error: {last_api_error}")
 
 
 def parse_model_json(raw: str) -> ExtractedInvoice:
@@ -144,7 +183,7 @@ def overall_confidence(data: ExtractedInvoice) -> float:
 # Rule-based parser (TEST MODE)
 # --------------------------------------------------------------------------- #
 GSTIN_RE = re.compile(r"\b(\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9])\b")
-AMOUNT = r"(?:INR|Rs\.?|₹)?\s*([\d,]+\.\d{2})"
+AMOUNT = r"(?:INR|USD|EUR|Rs\.?|₹|\$)?\s*([\d,]+\.\d{2})"
 DATE = (
     r"(\d{4}-\d{2}-\d{2}|\d{1,2}[\-/\. ](?:\d{1,2}|[A-Za-z]{3,9})[\-/\. ]\d{4}"
     r"|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})"
@@ -226,9 +265,12 @@ class RuleBasedExtractor:
                         data["vendor_address"] = addr.strip()
                 break
         seller_text = "\n".join(seller)
-        gst = GSTIN_RE.search(seller_text) or GSTIN_RE.search(text)
+        # Only the seller block: falling back to the whole page would pick up the buyer's GSTIN.
+        gst = GSTIN_RE.search(seller_text)
         if gst:
             data["vendor_tax_id"] = gst.group(1)
+        elif re.search(r"(?i)gstin", seller_text):
+            warnings.append("Seller GSTIN is printed but could not be read reliably")
 
         for key in ("invoice_number", "po_number", "subtotal", "tax_amount", "payment_terms"):
             value = _first_label_value(lines, key)
@@ -248,10 +290,10 @@ class RuleBasedExtractor:
         if data.get("po_number"):
             data["po_number"] = re.sub(r"(?i)^po[\s\-]?", "PO-", data["po_number"].upper())
 
-        if re.search(r"(?i)\bINR\b|Rs\.|₹", text):
-            data["currency"] = "INR"
-        elif re.search(r"\bUSD\b|\$", text):
+        if re.search(r"\bUSD\b|\$", text):
             data["currency"] = "USD"
+        elif re.search(r"(?i)\bINR\b|Rs\.|₹", text):
+            data["currency"] = "INR"
 
         items = []
         for ln in lines:
