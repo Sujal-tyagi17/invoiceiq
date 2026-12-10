@@ -59,10 +59,6 @@ export function Sidebar() {
         <div className="mt-6">
           <NavLinks />
         </div>
-        <div className="mt-auto rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-          Signed in as <span className="font-medium text-slate-700">AP Reviewer</span>
-          <div className="truncate">ap.reviewer@demo.invoiceiq</div>
-        </div>
       </aside>
       <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 md:hidden">
         <Brand />
