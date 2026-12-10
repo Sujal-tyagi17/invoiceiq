@@ -1,6 +1,12 @@
-// On Render the Blueprint passes the backend's bare host name (e.g. invoiceiq-api.onrender.com).
-const RAW_API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
-export const API_URL = /^https?:\/\//.test(RAW_API_URL) ? RAW_API_URL : `https://${RAW_API_URL}`;
+// On Render the Blueprint passes the backend's service host name (e.g. "invoiceiq-api-8g02"),
+// which is also its public subdomain on onrender.com.
+function resolveApiUrl(raw: string): string {
+  const value = raw.trim().replace(/\/$/, "");
+  if (/^https?:\/\//.test(value)) return value;
+  const host = value.includes(".") ? value : `${value}.onrender.com`;
+  return `https://${host}`;
+}
+export const API_URL = resolveApiUrl(process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000");
 
 export class ApiError extends Error {
   status: number;
